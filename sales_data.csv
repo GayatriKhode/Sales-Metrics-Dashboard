@@ -1,0 +1,25 @@
+Date,Region,Category,Product,Quantity,Unit_Price,Sales
+2026-01-05,North,Electronics,Laptop,2,55000,110000
+2026-01-12,South,Furniture,Chair,5,3500,17500
+2026-01-18,East,Electronics,Headphones,8,1800,14400
+2026-02-03,West,Office Supplies,Notebook,30,80,2400
+2026-02-10,North,Furniture,Desk,3,9000,27000
+2026-02-19,South,Electronics,Mobile,4,22000,88000
+2026-03-02,East,Office Supplies,Pen,50,20,1000
+2026-03-11,West,Electronics,Laptop,1,55000,55000
+2026-03-20,North,Furniture,Chair,7,3500,24500
+2026-04-04,South,Office Supplies,Notebook,40,80,3200
+2026-04-15,East,Electronics,Mobile,3,22000,66000
+2026-04-26,West,Furniture,Desk,2,9000,18000
+2026-05-06,North,Electronics,Headphones,10,1800,18000
+2026-05-17,South,Furniture,Chair,6,3500,21000
+2026-05-25,East,Office Supplies,Pen,70,20,1400
+2026-06-08,West,Electronics,Laptop,2,55000,110000
+2026-06-16,North,Office Supplies,Notebook,25,80,2000
+2026-06-27,South,Electronics,Headphones,12,1800,21600
+2026-07-03,East,Furniture,Desk,4,9000,36000
+2026-07-14,West,Office Supplies,Pen,60,20,1200
+2026-07-22,North,Electronics,Mobile,5,22000,110000
+2026-08-09,South,Furniture,Desk,3,9000,27000
+2026-08-18,East,Electronics,Laptop,1,55000,55000
+2026-08-29,West,Furniture,Chair,8,3500,28000

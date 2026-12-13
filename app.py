@@ -1,130 +1,123 @@
-import streamlit as st
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-import matplotlib.pyplot as plt
-from pathlib import Path
+import streamlit as st
 
 st.set_page_config(page_title="Sales Metrics Dashboard", page_icon="📊", layout="wide")
 st.title("📊 Sales Metrics Dashboard")
 st.write("Explore sales performance by date, region, and product category.")
 
-DATA_PATH = Path(__file__).parent / "data" / "sales_data.csv"
+# The CSV is stored in the same folder as app.py in this repository.
+PROJECT_DIR = Path(__file__).resolve().parent
+DATA_PATH = PROJECT_DIR / "sales_data.csv"
 df = pd.read_csv(DATA_PATH)
-df["Date"] = pd.to_datetime(df["Date"])
+df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+df = df.dropna(subset=["Date", "Sales", "Quantity"])
 
-# Sidebar filters
 st.sidebar.header("Dashboard Filters")
-regions = st.sidebar.multiselect("Select region", sorted(df["Region"].unique()),
-                                 default=sorted(df["Region"].unique()))
-categories = st.sidebar.multiselect("Select category", sorted(df["Category"].unique()),
-                                    default=sorted(df["Category"].unique()))
-filtered = df[df["Region"].isin(regions) & df["Category"].isin(categories)].copy()
+all_regions = sorted(df["Region"].dropna().unique().tolist())
+all_categories = sorted(df["Category"].dropna().unique().tolist())
+regions = st.sidebar.multiselect("Select region", all_regions, default=all_regions)
+categories = st.sidebar.multiselect("Select category", all_categories, default=all_categories)
 
+filtered = df[df["Region"].isin(regions) & df["Category"].isin(categories)].copy()
 if filtered.empty:
-    st.warning("No records match the selected filters. Please select at least one region and category.")
+    st.warning("No records match your filters. Select at least one region and category.")
     st.stop()
 
-# Key metrics
 total_sales = filtered["Sales"].sum()
-total_orders = len(filtered)
-total_quantity = filtered["Quantity"].sum()
+total_records = len(filtered)
+units_sold = filtered["Quantity"].sum()
 average_sale = filtered["Sales"].mean()
 
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Total Sales", f"₹{total_sales:,.0f}")
-c2.metric("Number of Records", f"{total_orders:,}")
-c3.metric("Units Sold", f"{total_quantity:,}")
-c4.metric("Average Sale", f"₹{average_sale:,.0f}")
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("Total Sales", f"₹{total_sales:,.0f}")
+m2.metric("Number of Records", f"{total_records:,}")
+m3.metric("Units Sold", f"{units_sold:,.0f}")
+m4.metric("Average Sale", f"₹{average_sale:,.0f}")
 
 sns.set_theme(style="whitegrid")
-
-# Prepare monthly data
 filtered["Month"] = filtered["Date"].dt.to_period("M").astype(str)
 monthly = filtered.groupby("Month", as_index=False)["Sales"].sum()
-region_sales = filtered.groupby("Region", as_index=False)["Sales"].sum()
-category_sales = filtered.groupby("Category", as_index=False)["Sales"].sum()
-product_quantity = filtered.groupby("Product", as_index=False)["Quantity"].sum()
+by_region = filtered.groupby("Region", as_index=False)["Sales"].sum()
+by_category = filtered.groupby("Category", as_index=False)["Sales"].sum()
+by_product = filtered.groupby("Product", as_index=False)["Quantity"].sum()
 
 st.subheader("Sales Analysis")
-left, right = st.columns(2)
+col1, col2 = st.columns(2)
 
-with left:
+with col1:
     fig, ax = plt.subplots(figsize=(7, 4))
     sns.lineplot(data=monthly, x="Month", y="Sales", marker="o", ax=ax, label="Sales")
-    ax.set_title("Monthly Sales Trend")
-    ax.set_xlabel("Month")
-    ax.set_ylabel("Sales (₹)")
+    ax.set(title="Monthly Sales Trend", xlabel="Month", ylabel="Sales (₹)")
     ax.tick_params(axis="x", rotation=35)
     ax.legend(title="Metric")
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
 
-with right:
+with col2:
     fig, ax = plt.subplots(figsize=(7, 4))
-    sns.barplot(data=region_sales, x="Region", y="Sales", ax=ax, hue="Region", legend=False)
-    ax.set_title("Sales by Region")
-    ax.set_xlabel("Region")
-    ax.set_ylabel("Sales (₹)")
+    sns.barplot(data=by_region, x="Region", y="Sales", hue="Region", legend=False, ax=ax)
+    ax.set(title="Sales by Region", xlabel="Region", ylabel="Sales (₹)")
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
 
-left, right = st.columns(2)
-with left:
+col3, col4 = st.columns(2)
+with col3:
     fig, ax = plt.subplots(figsize=(7, 4))
-    sns.barplot(data=category_sales, x="Category", y="Sales", ax=ax,
-                hue="Category", legend=False)
-    ax.set_title("Sales by Category")
-    ax.set_xlabel("Category")
-    ax.set_ylabel("Sales (₹)")
+    sns.barplot(data=by_category, x="Category", y="Sales", hue="Category", legend=False, ax=ax)
+    ax.set(title="Sales by Category", xlabel="Category", ylabel="Sales (₹)")
     ax.tick_params(axis="x", rotation=15)
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
 
-with right:
+with col4:
     fig, ax = plt.subplots(figsize=(7, 4))
-    sns.barplot(data=product_quantity, x="Product", y="Quantity", ax=ax,
-                hue="Product", legend=False)
-    ax.set_title("Quantity Sold by Product")
-    ax.set_xlabel("Product")
-    ax.set_ylabel("Quantity")
+    sns.barplot(data=by_product, x="Product", y="Quantity", hue="Product", legend=False, ax=ax)
+    ax.set(title="Quantity Sold by Product", xlabel="Product", ylabel="Quantity")
     ax.tick_params(axis="x", rotation=20)
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
 
 st.subheader("Filtered Dataset")
-st.dataframe(filtered.drop(columns=["Month"], errors="ignore"), use_container_width=True)
+st.dataframe(filtered.drop(columns=["Month"]), use_container_width=True)
 
-# Save a combined PNG dashboard (5 panels: four charts + metric summary)
-if st.button("Save dashboard as PNG"):
+# Build and save a complete 2x2 PNG dashboard.
+if st.button("Save dashboard as PNG", type="primary"):
     fig, axes = plt.subplots(2, 2, figsize=(14, 9))
+
     sns.lineplot(data=monthly, x="Month", y="Sales", marker="o", ax=axes[0, 0], label="Sales")
-    axes[0, 0].set_title("Monthly Sales Trend")
-    axes[0, 0].set_xlabel("Month")
-    axes[0, 0].set_ylabel("Sales (₹)")
-    axes[0, 0].tick_params(axis="x", rotation=35)
-    sns.barplot(data=region_sales, x="Region", y="Sales", ax=axes[0, 1], hue="Region", legend=False)
-    axes[0, 1].set_title("Sales by Region")
-    axes[0, 1].set_xlabel("Region")
-    axes[0, 1].set_ylabel("Sales (₹)")
-    sns.barplot(data=category_sales, x="Category", y="Sales", ax=axes[1, 0],
-                hue="Category", legend=False)
-    axes[1, 0].set_title("Sales by Category")
-    axes[1, 0].set_xlabel("Category")
-    axes[1, 0].set_ylabel("Sales (₹)")
-    sns.barplot(data=product_quantity, x="Product", y="Quantity", ax=axes[1, 1],
-                hue="Product", legend=False)
-    axes[1, 1].set_title("Quantity Sold by Product")
-    axes[1, 1].set_xlabel("Product")
-    axes[1, 1].set_ylabel("Quantity")
-    for ax in axes.flat:
-        ax.tick_params(axis="x", rotation=25)
+    axes[0, 0].set(title="Monthly Sales Trend", xlabel="Month", ylabel="Sales (₹)")
+    axes[0, 0].tick_params(axis="x", rotation=30)
+    axes[0, 0].legend(title="Metric")
+
+    sns.barplot(data=by_region, x="Region", y="Sales", hue="Region", legend=False, ax=axes[0, 1])
+    axes[0, 1].set(title="Sales by Region", xlabel="Region", ylabel="Sales (₹)")
+
+    sns.barplot(data=by_category, x="Category", y="Sales", hue="Category", legend=False, ax=axes[1, 0])
+    axes[1, 0].set(title="Sales by Category", xlabel="Category", ylabel="Sales (₹)")
+    axes[1, 0].tick_params(axis="x", rotation=15)
+
+    sns.barplot(data=by_product, x="Product", y="Quantity", hue="Product", legend=False, ax=axes[1, 1])
+    axes[1, 1].set(title="Quantity Sold by Product", xlabel="Product", ylabel="Quantity")
+    axes[1, 1].tick_params(axis="x", rotation=15)
+
     fig.suptitle(f"Sales Metrics Dashboard | Total Sales: ₹{total_sales:,.0f}", fontsize=16)
     fig.tight_layout(rect=[0, 0, 1, 0.96])
-    output_path = Path(__file__).parent / "sales_dashboard.png"
-    fig.savefig(output_path, dpi=200, bbox_inches="tight")
+    output_file = PROJECT_DIR / "sales_dashboard.png"
+    fig.savefig(output_file, dpi=200, bbox_inches="tight")
     plt.close(fig)
-    st.success(f"Dashboard saved as {output_path.name} in the project folder.")
+    st.success(f"Dashboard saved successfully: {output_file.name}")
+    with open(output_file, "rb") as png_file:
+        st.download_button(
+            "Download dashboard PNG",
+            data=png_file,
+            file_name="sales_dashboard.png",
+            mime="image/png",
+        )
